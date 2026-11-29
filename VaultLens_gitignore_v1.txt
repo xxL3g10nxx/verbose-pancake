@@ -1,0 +1,14 @@
+# VaultLens - never commit secrets
+.env
+.env.*
+*.env
+config.json
+firebase-config.json
+serviceAccountKey.json
+*.key
+*.pem
+*debug-token*
+app-check-debug-token*
+.DS_Store
+node_modules/
+dist/
