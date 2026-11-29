@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VaultLens — One Pipeline</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#070814;color:#f2f4ff;font-family:Inter,system-ui,sans-serif;
+background-image:radial-gradient(600px 300px at 15% -5%, rgba(255,46,136,.28), transparent 60%),radial-gradient(600px 300px at 90% 0%, rgba(0,229,255,.22), transparent 60%),radial-gradient(500px 300px at 50% 110%, rgba(123,92,255,.25), transparent 60%),linear-gradient(rgba(80,120,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(80,120,255,.07) 1px,transparent 1px);background-size:auto,auto,auto,28px 28px}
+.top{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 16px;background:linear-gradient(90deg,#0a0f26,#1a0b2e 50%,#0a1a2e);border-bottom:2px solid transparent;border-image:linear-gradient(90deg,#ff2e88,#7b5cff,#00e5ff) 1;box-shadow:0 8px 30px rgba(255,46,136,.18)}
+.top b{font-size:22px;letter-spacing:1px;font-weight:900;background:linear-gradient(90deg,#ff2e88,#ff8ac2 30%,#7b5cff 60%,#00e5ff);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 24px rgba(255,46,136,.35)}
+.top .muted{color:#ffd6ea;font-weight:600}
+.pill{border:0;border-radius:999px;padding:9px 16px;font-weight:800;cursor:pointer;background:linear-gradient(90deg,#ff2e88,#7b5cff,#00e5ff);color:#fff;box-shadow:0 4px 18px rgba(255,46,136,.45),0 0 0 1px rgba(255,255,255,.15) inset;transition:transform .12s, box-shadow .12s}
+.pill:hover{transform:translateY(-1px) scale(1.03);box-shadow:0 8px 26px rgba(255,46,136,.6),0 0 0 1px rgba(255,255,255,.25) inset}
+.pill.ghost{background:#1a234f;border:1px solid #ff2e88;color:#ffd6ea;box-shadow:none}
+.pill.small{padding:7px 12px;font-size:12px}
+.wrap{max-width:1020px;margin:0 auto;padding:18px;display:flex;flex-direction:column;gap:16px}
+.card{background:linear-gradient(180deg,#121a3f,#0d1330);border:1px solid #4a5cff;border-radius:20px;padding:18px;box-shadow:0 12px 36px rgba(0,0,0,.45),0 0 0 1px rgba(123,92,255,.18),0 0 28px rgba(0,229,255,.10)}
+.card h2{margin:0 0 8px;font-size:19px;font-weight:900;letter-spacing:.2px;background:linear-gradient(90deg,#fff,#ffd6ea 40%,#aefcff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.muted{color:#d6d9ff;font-size:13px;line-height:1.6}
+.hand{font-family:"Comic Sans MS",cursive;color:#ff5cb8;font-size:13px;font-weight:700;transform:rotate(-1deg);display:inline-block;margin-bottom:8px;text-shadow:0 0 12px rgba(255,46,136,.5)}
+.hand:nth-of-type(1){color:#ff5cb8}
+input[type=file]{width:100%;padding:14px;background:#111845;border:2px dashed #ff2e88;border-radius:14px;color:#fff;box-shadow:0 0 18px rgba(255,46,136,.18)}
+#preview{max-width:100%;border-radius:14px;border:2px solid #00e5ff;display:none;margin-top:10px;box-shadow:0 0 24px rgba(0,229,255,.35)}
+.term{background:#050816;border:1px solid #00e5ff;border-radius:14px;padding:14px;font-family:ui-monospace,Menlo,monospace;font-size:13px;line-height:1.6;white-space:pre-wrap;min-height:120px;max-height:380px;overflow:auto;color:#aefcff;box-shadow:inset 0 0 24px rgba(0,229,255,.08)}
+.cmdrow{display:flex;gap:8px;align-items:center;background:linear-gradient(90deg,#1a1a4a,#111845);border:1px solid #7b5cff;border-radius:12px;padding:9px 12px;margin:7px 0;box-shadow:0 4px 14px rgba(123,92,255,.18)}
+.cmdrow input[type=text]{flex:1;background:transparent;border:0;color:#fff;font-family:ui-monospace,monospace;font-size:13px;outline:none;font-weight:600}
+.badge{font-size:11px;padding:4px 10px;border-radius:999px;background:#1e2a66;border:1px solid #33407a;font-weight:800;letter-spacing:.3px}
+.badge.high{background:#ff2e88;border-color:#ff2e88;color:#fff;box-shadow:0 0 14px rgba(255,46,136,.7)}
+.badge.med{background:#ffb020;border-color:#ffb020;color:#1a1000;box-shadow:0 0 14px rgba(255,176,32,.6)}
+.badge.low{background:#00e676;border-color:#00e676;color:#002a12;box-shadow:0 0 14px rgba(0,230,118,.5)}
+details{margin-top:10px}details summary{cursor:pointer;color:#ffd6ea;font-size:14px;font-weight:800}
+details summary b{color:#fff}
+textarea{width:100%;min-height:110px;background:#050816;color:#cfe2ff;border:1px solid #ff2e88;border-radius:14px;padding:12px;font-family:ui-monospace,monospace;font-size:12px}
+.log{font-family:ui-monospace,monospace;font-size:12px;color:#c7ccff;white-space:pre-wrap}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+/* CVE / SEV advisory - lively */
+.cve-report{background:linear-gradient(180deg,#1a0b1e,#0d1330);border:1px solid #ff2e88;border-radius:14px;padding:14px;color:#ffe8f4;box-shadow:0 0 24px rgba(255,46,136,.22)}
+.cve-report b{color:#ff5cb8}
+.cve-report .sev-high{color:#ff2e88;font-weight:900}
+.cve-report .sev-med{color:#ffb020;font-weight:900}
+.cve-report .sev-low{color:#00e676;font-weight:900}
+</style></head>
+<body>
+<div class="top"><b>✦ VAULTLENS ✦</b><span class="muted">one pipeline • red-team copilot</span><span id="conn" class="badge">NOT CONNECTED</span>
+<button class="pill ghost small" id="configBtn">Config</button>
+<button class="pill ghost small" id="modeBtn">Mode: LIVE</button>
+<button class="pill small" id="connectBtn">Connect</button>
+<span style="margin-left:auto;font-size:13px;font-weight:700;color:#ff9ecf">Red Team Persona • Always On</span>
+</div>
+<div class="wrap">
+<div class="card" id="configCard" style="display:none"><span class="hand">config — paste whole firebaseConfig, key masked ••••last4 only</span>
+<textarea id="configInput" placeholder='Paste whole firebaseConfig here — e.g. { apiKey: "...", authDomain: "...", projectId: "...", storageBucket: "...", messagingSenderId: "...", appId: "..." }'></textarea>
+<div class="row"><button class="pill" id="saveConfig">Set Config</button><span id="configStatus" class="muted">No config yet. SIMULATE needs no key. LIVE needs your own key.</span></div>
+<div class="muted" style="margin-top:6px">No reCAPTCHA. No Vertex. Firebase AI Logic SDK only. Only what you paste here is used. Never paste a real key into chat / repo / Devpost.</div></div>
+
+<div class="card"><span class="hand">01 — upload</span><h2>Upload image</h2><div class="muted">Pick a photo of Linux commands. This file — not a demo — is what gets scanned.</div>
+<div class="row"><button class="pill" id="pickBtn" type="button">Pick image</button><span class="muted">or tap the file box below</span></div>
+<input type="file" id="fileInput" accept="image/*,.webp,.png,.jpg,.jpeg,.gif" style="margin-top:8px"><img id="preview" alt="picked image"><div id="fileInfo" class="muted" style="margin-top:8px">No image yet — pick one.</div></div>
+
+<div class="card"><span class="hand">02 — scan + infer</span><h2>Scan image → Infer Linux commands</h2>
+<div class="row"><button class="pill" id="scanBtn">Scan image</button><span id="scanStatus" class="muted">Pick an image, then Scan.</span></div>
+<div id="inferBox" style="margin-top:10px"></div>
+<div class="muted" id="riskBox"></div>
+<details><summary>Show Extracted text (hidden by default)</summary><div id="extractedBox" class="term">—</div></details></div>
+
+<div class="card"><span class="hand">02b — reverse engineering dump</span><h2>Reverse Engineering Dump</h2>
+<div class="muted">From the same picked file — real bytes, not demo. Full dump + everything parsed, not just 7-8 items.</div>
+<div class="row" style="margin-top:10px"><button class="pill" id="dumpBtn">Show Raw Dump + Parsed</button><span id="dumpStatus" class="muted">Pick an image first, then dump.</span></div>
+<details open><summary><b>ANOMALY REPORT — CVE / SEV ADVISORY FORMAT</b> (expanded)</summary><div id="anomalyBox" class="cve-report">— no anomalies checked yet —</div></details>
+<details open><summary><b>RAW DUMP PARSED • EVERYTHING PARSED</b> (expanded)</summary><div id="parsedBox" class="term">— no parse yet —</div></details>
+<details open><summary><b>RAW DUMP • FULL HEX + ASCII</b> (expanded)</summary><div class="row"><input type="text" id="dumpFilter" placeholder="Filter dump by hex or ASCII…" style="flex:1;background:#050816;color:#fff;border:1px solid #33407a;border-radius:8px;padding:8px"><button class="pill ghost small" id="dumpShowAll">Show all</button></div><div id="rawDumpBox" class="term">— no dump yet —</div></details>
+</div>
+<div class="card"><span class="hand">03 — extracted + warning</span><h2>Extracted Commands + Warning Level</h2>
+<div class="muted">Read and extracted from your image. Assessed for warning level. No execution, no VM — assessment only.</div>
+<div id="vmList"></div>
+<div class="muted" id="vmHint" style="margin-top:6px">Commands above are extracted + inferred only. They are not executed. Check the warning level for each command before using it anywhere else.</div>
+<div class="muted" style="margin-top:8px">Warning levels: <span class="badge low">LOW — read-only / listing</span> <span class="badge med">MEDIUM — active scanning / testing</span> <span class="badge high">HIGH — destructive / credential / injection</span></div>
+</div>
+
+<div class="card"><span class="hand">logs — short</span><div class="log" id="logs">› VaultLens ready. Pick an image to start.
+</div><button class="pill ghost small" id="clearLogs" style="margin-top:8px">Clear logs</button></div>
+</div>
+<script type="importmap">{"imports":{"firebase/app":"https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js","firebase/app-check":"https://www.gstatic.com/firebasejs/12.11.0/firebase-app-check.js","firebase/ai":"https://www.gstatic.com/firebasejs/12.11.0/firebase-ai.js"}}</script>
+<script type="module">
+let cfg=null, mode="LIVE", connected=false, aiModel=null, cloudModel=null;
+let curFile=null, curDataUrl="", curBase64="", curMime="", cleaned=[], inferred=[];
+let fs={"/home/l3g10n":{"type":"dir","children":{"notes.txt":"try: ls -la\ntry: pwd\n","vault.txt":"red-team intel\n"}}};
+let cwd="/home/l3g10n";
+const $=id=>document.getElementById(id);
+const log=m=>{$("logs").textContent+="› "+m+"\n";$("logs").scrollTop=9999};
+const storyOn=()=>true; // Red Team persona permanently on — checkbox removed
+const story=m=>{if(storyOn()) log("[STORY] "+m);};
+const blocked=["rm -rf","mkfs","dd ","shutdown","reboot","sudo"," su ","curl|sh","wget|sh","curl | sh","wget | sh",":(){", "chmod -R 777 /","rm -fr /"];
+function isBlocked(c){let l=c.toLowerCase(); return blocked.some(b=>l.includes(b));}
+function parseConfig(t){let o={}; for(let k of ["apiKey","authDomain","projectId","storageBucket","messagingSenderId","appId"]){let m=t.match(new RegExp(k+"\\s*:\\s*['\"]([^'\"]+)['\"]")); if(m) o[k]=m[1];} return o;}
+$("configBtn").onclick=()=>{$("configCard").style.display=$("configCard").style.display==="none"?"block":"none"};
+$("saveConfig").onclick=()=>{let o=parseConfig($("configInput").value); if(!o.apiKey||!o.projectId){$("configStatus").textContent="Could not parse — paste the whole firebaseConfig object."; return;} cfg=o; $("configStatus").textContent="Config parsed • key ••••"+o.apiKey.slice(-4)+" • project "+o.projectId; log("Config parsed • key ••••"+o.apiKey.slice(-4)); $("configInput").value="";};
+$("modeBtn").onclick=()=>{mode=mode==="LIVE"?"SIMULATE":"LIVE"; $("modeBtn").textContent="Mode: "+mode; log("Mode → "+mode);};
+$("clearLogs").onclick=()=>{$("logs").textContent="";};
+$("fileInput").addEventListener("click",e=>{ e.target.value=""; }); // allow picking same file twice
+$("fileInput").addEventListener("change",e=>{let f=e.target.files[0]; if(!f) { log("Picker: no file chosen."); return; } try{ handleFile(f); }catch(err){ log("Picker error: "+String(err).slice(0,200)); } e.target.value=""; });
+if($("pickBtn")) $("pickBtn").onclick=()=>{ try{ $("fileInput").click(); }catch(e){ log("Picker: tap the file box below."); } };
+function handleFile(f){ if(!f.type.startsWith("image/")){log("That does not look like an image — choose PNG/JPG/WebP."); return;}
+  // CLEAR previous results on every new pick — fixes same-commands bug
+  cleaned=[]; inferred=[]; $("inferBox").innerHTML=""; $("riskBox").textContent=""; $("extractedBox").textContent="—"; $("vmList").innerHTML="";
+  curFile=f; let r=new FileReader(); r.onload=()=>{curDataUrl=String(r.result||""); curBase64=curDataUrl.split(",")[1]||""; curMime=f.type||"image/jpeg"; let img=$("preview"); img.src=curDataUrl; img.style.display="block"; $("fileInfo").textContent=f.name+" • "+Math.max(1,Math.round(f.size/1024))+" KB • ready to Scan"; log("Image read — "+f.name+" • "+Math.round(f.size/1024)+" KB — previous commands cleared");
+    try{ if($("dumpBtn")) $("dumpBtn").click(); }catch(e){ log("Dump auto-start: "+String(e).slice(0,120)); } if(storyOn()) log("[STORY] L3g10n dropped new intel into the vault. Old payload cleared.");}; r.onerror=()=>{ log("Picker: could not read "+f.name); };
+  r.readAsDataURL(f);
+
+}
+async function connect(){ if(!cfg){log("No config — paste config first, then Connect. SIMULATE needs no key."); return;} if(connected){log("Already connected."); return;}
+  $("connectBtn").textContent="Connecting…"; log("Connecting Firebase AI Logic…");
+  try{ self.FIREBASE_APPCHECK_DEBUG_TOKEN=true;
+    let appMod=await import("firebase/app"), checkMod=await import("firebase/app-check"), aiMod=await import("firebase/ai");
+    let app=appMod.initializeApp(cfg);
+    try{ checkMod.initializeAppCheck(app,{provider:new checkMod.ReCaptchaV3Provider("unused"), isTokenAutoRefreshEnabled:true}); }catch(e){ try{ checkMod.initializeAppCheck(app,{provider:new checkMod.CustomProvider({getToken:async()=>({token:"debug",expireTimeMillis:Date.now()+3600000})})}); }catch(e2){ log("App Check debug note: "+String(e2).slice(0,120)); } }
+    let ai; try{ ai=aiMod.getAI(app,{backend:new aiMod.GoogleAIBackend()}); }catch(e){ ai=aiMod.getAI(app); }
+    let modelName="gemini-3.5-flash-lite";
+    try{ if(typeof aiMod.getHybridModel==="function"){ try{ aiModel=aiMod.getHybridModel(ai,{model:modelName, hybrid:{mode:"prefer-on-device"}}); }catch(e){ aiModel=aiMod.getHybridModel(ai,{model:modelName}); } } else if(typeof aiMod.getGenerativeModel==="function"){ aiModel=aiMod.getGenerativeModel(ai,{model:modelName}); } }catch(e){ log("Hybrid init: "+String(e).slice(0,160)); }
+    try{ if(typeof aiMod.getGenerativeModel==="function") cloudModel=aiMod.getGenerativeModel(ai,{model:modelName}); }catch(e){}
+    if(!aiModel) aiModel=cloudModel; if(!aiModel) throw new Error("Could not create Firebase AI Logic model.");
+    // on-device check
+    try{ if(window.LanguageModel && typeof window.LanguageModel.availability==="function"){ let a=await window.LanguageModel.availability(); log("On-device check: LanguageModel.availability() = "+a); if(a==="available") log("Hybrid: ON-DEVICE • Gemini Nano"); else log("Hybrid: PREFER_ON_DEVICE — cloud fallback via Firebase AI Logic"); } else { log("Hybrid: PREFER_ON_DEVICE — cloud fallback via Firebase AI Logic"); } }catch(e){ log("Hybrid: cloud fallback"); }
+    connected=true; $("conn").textContent="CONNECTED — Firebase AI Logic"; $("connectBtn").textContent="Connected"; log("CONNECTED — Firebase AI Logic • "+modelName);
+  }catch(e){ log("Connect failed: "+String(e).slice(0,400)); $("connectBtn").textContent="Connect"; }
+}
+$("connectBtn").onclick=connect;
+$("scanBtn").onclick=async()=>{
+  if(!curFile){ $("scanStatus").textContent="Pick an image first."; log("Scan: no image picked."); return; }
+  $("scanStatus").textContent="Scanning: "+curFile.name+" • "+Math.round(curFile.size/1024)+" KB…";
+  log("Scanning: "+curFile.name+" • "+Math.round(curFile.size/1024)+" KB • data length "+curBase64.length);
+  if(mode==="SIMULATE"){ $("scanStatus").textContent="SIMULATE can't read this new image — switch to LIVE to scan "+curFile.name; log("SIMULATE • NO AI INFERENCE • switch to LIVE. No cached/demo commands used."); $("inferBox").innerHTML=""; return; }
+  if(!connected){ $("scanStatus").textContent="Connect Firebase AI Logic first, then Scan this same image again."; log("LIVE scan blocked: not connected — press Connect, then Scan this same image again."); return; }
+  if(!aiModel){ $("scanStatus").textContent="Model not ready — press Connect first."; return; }
+  try{
+    if(storyOn()) log("[STORY] L3g10n breached the image vault — decoding intel…");
+    let prompt="List ONLY commands literally visible in this image, one per line, no extra text, no explanations, no invented commands. If no commands are visible, return exactly: NONE";
+    let res=await aiModel.generateContent({contents:[{role:"user", parts:[{text:prompt},{inlineData:{mimeType:curMime, data:curBase64}}]}]});
+    let text=""; try{ text=res.response?.text?.() || res.response?.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("\n") || ""; }catch(e){ text=String(res||""); }
+    if(!text || text.trim()==="NONE"){ $("scanStatus").textContent="Model returned no commands for this image."; $("extractedBox").textContent="—"; return; }
+    $("extractedBox").textContent=text;
+    let lines=text.split("\n").map(s=>s.trim().replace(/^[-•\d\.\)\s]+/,"")).filter(s=>s.length>1 && !s.toLowerCase().includes("here are") && s.length<200);
+    // clean + filter blocked
+    cleaned=[]; let blockedList=[];
+    for(let c of lines){ if(isBlocked(c)){ blockedList.push(c); continue; } if(!cleaned.includes(c)) cleaned.push(c); }
+    // infer next commands — simple local intent
+    inferred=[]; let joined=cleaned.join(" ").toLowerCase();
+    if(joined.includes("nmap")) inferred.push("nmap -sV -Pn 10.0.0.5");
+    if(joined.includes("ls")) inferred.push("ls -la");
+    if(joined.includes("cat")) inferred.push("cat notes.txt");
+    if(inferred.length===0 && cleaned.length) inferred.push("pwd");
+    renderInfer(blockedList);
+    $("scanStatus").textContent="Scanned "+curFile.name+" — "+cleaned.length+" commands • "+inferred.length+" inferred";
+    log("Scan OK for "+curFile.name+" — "+cleaned.length+" cleaned, "+inferred.length+" inferred, "+blockedList.length+" blocked");
+  }catch(e){ $("scanStatus").textContent="LIVE scan failed for "+curFile.name+": "+String(e).slice(0,300); log("LIVE scan failed for "+curFile.name+": "+String(e).slice(0,400)); }
+};
+function renderInfer(blockedList){
+  let intent="Recon / enumeration"; if(cleaned.join(" ").toLowerCase().includes("hydra")) intent="Credential testing"; if(cleaned.join(" ").toLowerCase().includes("sqlmap")) intent="Web injection test";
+  let risk = cleaned.some(c=>/nmap|hydra|sqlmap/.test(c.toLowerCase())) ? "MEDIUM" : "LOW";
+  let cls = risk==="HIGH"?"high":risk==="MEDIUM"?"med":"low";
+  $("inferBox").innerHTML="<div><b>Intent:</b> "+intent+" • <span class='badge "+cls+"'>RISK "+risk+"</span> • "+cleaned.length+" cleaned</div><div class='muted'>Why "+risk+": "+(risk==="MEDIUM"?"active scanning commands — run only on targets you own / have permission for. Alt-path: check in a lab you own first.":"read-only listing commands — lowest risk, assessment only.")+"</div>";
+  $("riskBox").textContent = blockedList.length ? "HIGH warning commands present (shown with HIGH badge, not executed): "+blockedList.join(" | ") : "";
+  // Extracted list = cleaned + inferred
+  let all=[...cleaned, ...inferred.map(c=>c+"  # inferred")];
+  $("vmList").innerHTML="";
+  all.forEach(c=>{ let clean=c.replace("  # inferred",""); let lc=clean.toLowerCase(); let w="LOW", cls="low"; if(/rm\s+-rf|mkfs|dd\s|shutdown|reboot|sudo|hydra|sqlmap|nmap.*-A|chmod.*777/.test(lc)){ w="HIGH"; cls="high"; } else if(/nmap|curl|wget|nc\s|netcat|ssh\s|chmod|chown/.test(lc)){ w="MEDIUM"; cls="med"; } let row=document.createElement("div"); row.className="cmdrow"; row.innerHTML='<span style="font-family:ui-monospace,monospace;flex:1;word-break:break-all">'+clean.replace(/</g,"&lt;")+'</span> <span class="badge '+cls+'">WARNING '+w+'</span> <span class="badge">'+(c.includes("# inferred")?"inferred":"extracted")+'</span>'; $("vmList").appendChild(row); });
+  if(storyOn()){ let s=document.createElement("div"); s.className="muted"; s.textContent="[STORY] Intel decoded — commands assessed, never executed. L3g10n checks risk, then writes the advisory."; $("inferBox").appendChild(s); }
+}
+// runOne removed — execution removed, assessment only
+async function shaHex(buf, alg){ try{ let d=await crypto.subtle.digest(alg, buf); return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,"0")).join(""); }catch(e){ return "(unavailable)"; } }
+function b64ToBytes(b64){ let bin=atob(b64); let a=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i); return a; }
+let fullDumpLines=[], dumpShowingAll=false;
+$("dumpBtn").onclick=async()=>{
+  if(!curFile || !curBase64){ $("dumpStatus").textContent="Pick an image first."; return; }
+  $("dumpStatus").textContent="Dumping "+curFile.name+" • "+Math.round(curFile.size/1024)+" KB…";
+  let bytes=b64ToBytes(curBase64);
+  // RAW DUMP
+  fullDumpLines=[];
+  for(let off=0; off<bytes.length; off+=16){
+    let chunk=bytes.slice(off, off+16);
+    let hex=[...chunk].map(b=>b.toString(16).padStart(2,"0")).join(" ");
+    let ascii=[...chunk].map(b=> (b>=32 && b<=126) ? String.fromCharCode(b) : ".").join("");
+    fullDumpLines.push(off.toString(16).padStart(8,"0")+" : "+hex.padEnd(48," ")+" : "+ascii);
+  }
+  dumpShowingAll=false;
+  renderDump();
+  // PARSED
+  let sha256=await shaHex(bytes, "SHA-256"); let sha1=await shaHex(bytes, "SHA-1");
+  let magic=[...bytes.slice(0,8)].map(b=>b.toString(16).padStart(2,"0")).join(" ");
+  let first32=[...bytes.slice(0,32)].map(b=>b.toString(16).padStart(2,"0")).join(" ");
+  let ext=(curFile.name.split(".").pop()||"").toLowerCase();
+  let detected="unknown"; if(bytes[0]==0xFF && bytes[1]==0xD8) detected="jpeg"; else if(bytes[0]==0x89 && bytes[1]==0x50) detected="png"; else if(bytes[0]==0x47 && bytes[1]==0x49) detected="gif"; else if(bytes[0]==0x52 && bytes[1]==0x49) detected="webp";
+  let text=new TextDecoder("utf-8", {fatal:false}).decode(bytes);
+  // strings >=4
+  let strings=[]; let cur=""; for(let i=0;i<text.length;i++){ let c=text[i]; if(c.charCodeAt(0)>=32 && c.charCodeAt(0)<=126) cur+=c; else { if(cur.length>=4) strings.push(cur); cur=""; } } if(cur.length>=4) strings.push(cur);
+  let urls=[...(text.match(/https?:\/\/[^\s"']+/g)||[])]; let emails=[...(text.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g)||[])]; let ips=[...(text.match(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g)||[])]; let domains=[...(text.match(/\b(?:[a-z0-9-]+\.)+(?:com|net|org|io|ai|dev)\b/gi)||[])];
+  // JPEG markers
+  let chunks=[]; if(detected==="jpeg"){ for(let i=0;i<bytes.length-1;i++){ if(bytes[i]==0xFF && bytes[i+1]!=0x00 && bytes[i+1]!=0xFF){ let m=bytes[i+1].toString(16).padStart(2,"0").toUpperCase(); let name={D8:"SOI",D9:"EOI",E0:"APP0 JFIF",E1:"APP1 EXIF",DB:"DQT",C0:"SOF0",C2:"SOF2",C4:"DHT",DA:"SOS",FE:"COM"}[m]||("Marker FF"+m); chunks.push("offset "+i+" : FF"+m+" • "+name); if(chunks.length>200) break; } } }
+  if(detected==="png"){ let off=8; while(off+8<=bytes.length && chunks.length<200){ let len=(bytes[off]<<24)|(bytes[off+1]<<16)|(bytes[off+2]<<8)|bytes[off+3]; let type=String.fromCharCode(...bytes.slice(off+4,off+8)); chunks.push("offset "+off+" : "+type+" • len "+len); off+=12+len; } }
+  let parsed="FILE HEADER\nmagic: "+magic+"\nfirst 32 bytes hex: "+first32+"\nfilename: "+curFile.name+"\nextension: ."+ext+" • detected from magic: "+detected+"\nsize: "+bytes.length+" bytes • "+Math.round(bytes.length/1024)+" KB\nSHA-256: "+sha256+"\nSHA-1: "+sha1+"\n\nALL STRINGS >=4 chars ("+strings.length+" total)\n"+strings.map((s,i)=>(i+1)+". "+s).join("\n")+"\n\nALL URLs ("+urls.length+")\n"+(urls.length?urls.join("\n"):"— none —")+"\n\nALL EMAILS ("+emails.length+")\n"+(emails.length?emails.join("\n"):"— none —")+"\n\nALL IPs ("+ips.length+")\n"+(ips.length?ips.join("\n"):"— none —")+"\n\nALL DOMAINS ("+domains.length+")\n"+(domains.length?domains.join("\n"):"— none —")+"\n\nFILE STRUCTURE CHUNKS / MARKERS ("+chunks.length+")\n"+(chunks.length?chunks.join("\n"):"— none parsed for this type —");
+  $("parsedBox").textContent=parsed;
+  // ANOMALY
+  let anoms=[];
+  let extMap={jpg:"jpeg",jpeg:"jpeg",png:"png",gif:"gif",webp:"webp"};
+  if(extMap[ext] && extMap[ext]!==detected) anoms.push("⚠ EXTENSION vs MAGIC MISMATCH: ."+ext+" file has "+detected.toUpperCase()+" magic ("+magic+") — flagged as anomaly. Example: .webp with JFIF / JPEG magic.");
+  else anoms.push("✓ Extension matches magic: ."+ext+" = "+detected);
+  if(!text.includes("Exif") && !text.includes("EXIF")) anoms.push("• EXIF: no EXIF block found — stripped or never present.");
+  else anoms.push("✓ EXIF block present.");
+  if(text.includes("JFIF")) anoms.push("• JFIF header present.");
+  if(strings.length===0) anoms.push("⚠ No printable strings >=4 found — unusual for an image with metadata.");
+  if(urls.length) anoms.push("• Found "+urls.length+" URL(s) embedded in bytes — review parsed list.");
+  let detailPara1 = "DETAILED ANOMALY REPORT — "+curFile.name+"\n\n" +
+    "This file was reverse-engineered from its real bytes, not from its filename or thumbnail. It is "+bytes.length+" bytes ("+Math.round(bytes.length/1024)+" KB), with magic bytes "+magic+" which identify it as "+detected.toUpperCase()+" from its header, while its filename extension is ."+ext+". " +
+    (extMap[ext] && extMap[ext]!==detected ? "That mismatch is the single most important anomaly in this file: a ."+ext+" file carrying "+detected.toUpperCase()+" magic is not what it claims to be on disk. In a security review, extension spoofing like this is a classic way to smuggle a JPEG payload through a filter that only checks extensions, to hide executable or script content inside an image container, or to trick a viewer into opening a file with the wrong parser. It does not by itself prove the file is malicious, but it does mean you cannot trust the extension, the preview thumbnail, or any tool that decides how to handle the file by extension alone. You must treat the magic bytes as the truth and the extension as a claim to be verified. " : "The extension matches the magic bytes, which is the expected, non-anomalous case: a ."+ext+" file that actually starts as "+detected.toUpperCase()+". That does not prove the file is safe, but it removes the most common spoofing signal and means downstream tools that branch on extension will at least open it with the right parser. ") +
+    "The full SHA-256 is "+sha256+" and the full SHA-1 is "+sha1+", so you can pin this exact byte-for-byte version of the file, compare it against a known-good copy, or look it up in a threat-intel or allow-list database without relying on the filename. The first 32 bytes are "+first32+", which include the container header and, where present, JFIF or EXIF markers that reveal how the image was created and whether metadata was kept or stripped. " +
+    "Across the full byte stream we found "+strings.length+" printable strings of 4 characters or more, "+urls.length+" URL(s), "+emails.length+" email(s), "+ips.length+" IP(s), and "+domains.length+" domain-like token(s). " +
+    (urls.length ? "The embedded URL(s) — "+urls.join(", ")+" — deserve a manual check, because URLs baked into image bytes are not visible in the picture itself and are a common place to hide a callback, a tracking pixel target, or a phishing link that only a byte-level review would catch. " : "No URLs were found embedded in the bytes, which is the normal case for a plain photo or screenshot and removes one hiding channel. ") +
+    (text.includes("Exif")||text.includes("EXIF") ? "An EXIF block is present, which means camera, device, location, or editing-tool metadata may still be inside the file and should be reviewed before you share or publish it. " : "No EXIF block was found, which means metadata was stripped, never written, or removed by a tool in the chain — that is common for screenshots, exports, and images that have been re-encoded, and it also means you cannot rely on EXIF for provenance here. ") +
+    "The file-structure parse found "+chunks.length+" chunk / marker entries, including the container markers that define where image data starts and ends; any trailing bytes after the end-of-image marker, any chunk with an implausible length, or any unknown marker should be treated as suspicious and inspected in the raw hex dump below.\n\n" +
+    "RISK ASSESSMENT AND WHAT TO DO NEXT — Read this as a red-team reviewer, not as a casual viewer. The warning level for the commands extracted from this image is assessed separately in the Extracted Commands section, but the anomaly report above is about the file itself, and the two assessments answer different questions: the file can be anomalous even if its visible commands look benign, and the visible commands can be dangerous even if the file container is clean. For this file, treat the extension-versus-magic result as the primary signal, the presence or absence of EXIF as a privacy signal, and any embedded URLs, IPs, or long strings as secondary signals that need a human look in the parsed dump. Do not open this file with an auto-executing viewer, do not forward it as-is if it contains EXIF or embedded URLs you do not recognise, and do not run any commands you extracted from it on a real host or a target you do not own — the browser VM is gone by design, and these commands are for assessment only. If you need to use the image further, re-export it from a trusted tool to strip metadata, rename it to match its true magic type (for example, rename a JFIF-magic .webp to .jpg), verify its hash against your known-good copy, and keep this raw dump and parsed output as your audit trail. If the mismatch, the embedded URLs, or the strings point to something you cannot explain, quarantine the file, do not share it, and escalate it as a suspected spoofed or weaponised image rather than dismissing it as a misnamed export.\n\n" +
+    "SUMMARY SIGNALS — "+anoms.join(" | ");
+  
+  // --- CVE / SEV ADVISORY FORMAT — colors, bold, highlighting ---
+  let _mismatch = extMap[ext] && extMap[ext]!==detected;
+  let _hasExif = text.includes("Exif")||text.includes("EXIF");
+  let _sev="SEV-4", _sevLabel="LOW", _sevClass="low", _cvss="2.0", _title="Informational — File Reviewed, No Critical Spoofing";
+  if(_mismatch && urls.length>0){ _sev="SEV-1"; _sevLabel="HIGH"; _sevClass="high"; _cvss="8.8"; _title="Extension Spoofing With Embedded Indicator — Treat As Weaponised Until Cleared"; }
+  else if(_mismatch){ _sev="SEV-2"; _sevLabel="HIGH"; _sevClass="high"; _cvss="7.5"; _title="Extension Mismatch — Spoofing Signal"; }
+  else if(urls.length>0 || _hasExif){ _sev="SEV-3"; _sevLabel="MEDIUM"; _sevClass="med"; _cvss="5.0"; _title="Suspicious Indicators — Embedded URLs / Metadata"; }
+  let _short = sha256.slice(0,4).toUpperCase();
+  let _vlId = "VL-2026-"+_short;
+  let _cveId = "CVE-2026-"+(parseInt(sha256.slice(0,5),16)%90000+10000);
+  let _cwe = _mismatch ? "CWE-434: Unrestricted Upload / CWE-646: Reliance on File Name or Extension" : "CWE-200: Exposure of Sensitive Information";
+  let _esc = s=>String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  let _mismatchHtml = _mismatch
+    ? '<span class="hl hl-yellow">EXTENSION MISMATCH — .'+_esc(ext)+' claims '+_esc(ext.toUpperCase())+' but magic says '+_esc(detected.toUpperCase())+'</span> — this is the <b>primary anomaly</b>. Do not trust the extension, thumbnail, or any tool that routes by extension alone.'
+    : '<span class="hl hl-green">EXTENSION MATCH — .'+_esc(ext)+' matches '+_esc(detected.toUpperCase())+' magic</span> — no spoofing signal from the header. This does not prove safety, but it removes the most common spoofing check.';
+  let _urlsHtml = urls.length ? urls.map(u=>'<span class="hl hl-pink">'+_esc(u)+'</span>').join("<br>") : '<span class="muted">None found — normal for a plain photo / screenshot.</span>';
+  let _ipsHtml = ips.length ? ips.map(x=>'<span class="hl hl-orange">'+_esc(x)+'</span>').join(", ") : "—";
+  let _exifHtml = _hasExif ? '<span class="hl hl-yellow">EXIF PRESENT</span> — camera / device / location / tool metadata may still be inside. <b>Do not share as-is.</b>' : '<span class="hl hl-green">NO EXIF FOUND</span> — metadata stripped, never written, or removed by re-encode.';
+  let _cveHtml = ''
+  + '<div class="cve-head '+_sevClass+'"><div><div class="sev">'+_esc(_sev)+' • '+_esc(_sevLabel)+'</div><div class="id">'+_esc(_vlId)+' • '+_esc(_cveId)+' (CVE-style)</div><div style="font-weight:800;margin-top:4px">'+_esc(_title)+'</div></div><div style="margin-left:auto;text-align:right"><div style="font-size:28px;font-weight:900;line-height:1">'+_esc(_cvss)+'</div><div style="font-size:11px;letter-spacing:1px">CVSS-STYLE SCORE</div><div class="badge" style="background:rgba(0,0,0,.25);border-color:rgba(255,255,255,.4);color:#fff">ASSESSMENT ONLY • NO EXECUTION</div></div></div>'
+  + '<table class="cve-meta">'
+  + '<tr><th>Advisory ID</th><td><b>'+_esc(_vlId)+'</b> &nbsp;|&nbsp; CVE-style: <b>'+_esc(_cveId)+'</b></td></tr>'
+  + '<tr><th>Severity</th><td><span class="badge sev-'+_sevClass+'">'+_esc(_sev)+' — '+_esc(_sevLabel)+'</span> &nbsp; <b>CVSS-style: '+_esc(_cvss)+' / 10</b> &nbsp; <span class="hl hl-blue">CONFIDENCE: HIGH — from real bytes</span></td></tr>'
+  + '<tr><th>Affected Artifact</th><td><b>'+_esc(curFile.name)+'</b> • '+bytes.length+' bytes • Type: <b>'+_esc(detected.toUpperCase())+'</b> • Extension: <b>.'+_esc(ext)+'</b></td></tr>'
+  + '<tr><th>CWE</th><td>'+_esc(_cwe)+'</td></tr>'
+  + '<tr><th>Reporter</th><td><b>VaultLens Red Team</b> • Persona: Always On • Assessment only — no execution, no VM</td></tr>'
+  + '<tr><th>Status</th><td><span class="hl hl-yellow">TRIAGED — NEEDS HUMAN REVIEW</span> &nbsp; Do not auto-dismiss as a misnamed export.</td></tr>'
+  + '<tr><th>SHA-256</th><td><div class="kv">'+_esc(sha256)+'</div></td></tr>'
+  + '<tr><th>SHA-1</th><td><div class="kv">'+_esc(sha1)+'</div></td></tr>'
+  + '</table>'
+  + '<div class="cve-body">'
+  + '<h3>1 &nbsp; Executive Summary</h3>'
+  + '<p>This file was reverse-engineered from its <b>real bytes</b>, not from its filename or thumbnail. It is <b>'+bytes.length+' bytes</b> with magic <span class="hl hl-blue">'+_esc(magic)+'</span> which identifies it as <b>'+_esc(detected.toUpperCase())+'</b>, while its filename extension is <b>.'+_esc(ext)+'</b>. '+_mismatchHtml+'</p>'
+  + '<p>In a security review, extension spoofing like this is a classic way to <b>smuggle a payload through a filter that only checks extensions</b>, to hide script or executable content inside an image container, or to trick a viewer into opening a file with the wrong parser. It does <b>not</b> by itself prove malice — but it means you <b>cannot trust the extension, preview, or any tool that decides handling by extension</b>. Treat the magic bytes as truth and the extension as a claim to be verified. The full SHA-256 above pins this exact byte-for-byte version so you can compare it against a known-good copy or look it up in threat-intel without relying on the filename.</p>'
+  + '<h3>2 &nbsp; Technical Details — Evidence</h3>'
+  + '<p><b>Magic bytes:</b> <span class="hl hl-blue">'+_esc(magic)+'</span> &nbsp; <b>First 32 bytes:</b></p><div class="kv">'+_esc(first32)+'</div>'
+  + '<p style="margin-top:10px"><b>Strings:</b> <b>'+strings.length+'</b> printable strings (4+ chars) &nbsp;|&nbsp; <b>URLs:</b> <b>'+urls.length+'</b> &nbsp;|&nbsp; <b>Emails:</b> <b>'+emails.length+'</b> &nbsp;|&nbsp; <b>IPs:</b> <b>'+ips.length+'</b> &nbsp;|&nbsp; <b>Domains:</b> <b>'+domains.length+'</b> &nbsp;|&nbsp; <b>Chunks / Markers:</b> <b>'+chunks.length+'</b></p>'
+  + '<p>'+_exifHtml+'</p>'
+  + '<p>Any trailing bytes after the end-of-image marker, any chunk with an implausible length, or any unknown marker should be treated as <span class="hl hl-yellow">suspicious</span> and inspected in the <b>RAW DUMP PARSED</b> and <b>FULL HEX</b> sections below. URLs baked into image bytes are <b>not visible in the picture itself</b> and are a common place to hide a callback, tracking target, or phishing link that only a byte-level review would catch.</p>'
+  + '<h3>3 &nbsp; Indicators of Compromise (IOCs)</h3>'
+  + '<p><b>URLs:</b><br>'+_urlsHtml+'</p>'
+  + '<p><b>IPs:</b> '+_ipsHtml+' &nbsp;|&nbsp; <b>Domains:</b> '+(domains.length ? domains.map(d=>'<span class="hl hl-orange">'+_esc(d)+'</span>').join(", ") : "—")+' &nbsp;|&nbsp; <b>Emails:</b> '+(emails.length ? emails.map(e=>'<span class="hl hl-pink">'+_esc(e)+'</span>').join(", ") : "—")+'</p>'
+  + '<p><b>Summary signals:</b> '+anoms.map(a=>'<span class="hl hl-yellow">'+_esc(a)+'</span>').join(" ") +'</p>'
+  + '<h3>4 &nbsp; Impact</h3>'
+  + '<p>If this file is forwarded, published, or opened with an auto-executing viewer, the impact is <b>extension-trust bypass + metadata exposure + hidden-link delivery</b>. A user or pipeline that trusts <b>.'+_esc(ext)+'</b> will open it with the wrong parser, a filter that only checks extensions will let it through, and any <b>EXIF or embedded URLs</b> will leak or fire without the recipient ever seeing them in the image. For a red-team / bug-bounty report, this is the finding to file: <b>not “image looks fine,” but “container lies about its type and carries hidden indicators.”</b> The severity above reflects that — <b>'+_esc(_sev)+' / CVSS-style '+_esc(_cvss)+'</b> — not a claim that exploitation has already happened.</p>'
+  + '<h3>5 &nbsp; Remediation &amp; Mitigation</h3>'
+  + '<ul><li><b>Quarantine</b> this file — do not share it as-is if it has EXIF or URLs you do not recognise.</li><li><b>Rename to true type</b> — e.g. rename a JFIF-magic .webp to <b>.jpg</b> so tools use the right parser.</li><li><b>Re-export from a trusted tool</b> to strip metadata before any further use.</li><li><b>Verify hash</b> — compare <span class="kv" style="display:inline;padding:2px 6px">'+_esc(sha256.slice(0,16))+'…</span> against your known-good copy.</li><li><b>Do not run</b> any commands extracted from it on a real host or a target you do not own — assessment only, no VM, no execution by design.</li><li><b>Keep this advisory + raw dump + parsed output</b> as your audit trail for the bounty / triage ticket.</li></ul>'
+  + '<h3>6 &nbsp; References / Audit Trail</h3>'
+  + '<p class="muted">SHA-256: '+_esc(sha256)+' • SHA-1: '+_esc(sha1)+' • Magic: '+_esc(magic)+' • Parsed: '+strings.length+' strings • Hex lines: '+fullDumpLines.length+' • Generated by VaultLens Red Team Copilot — assessment only.</p>'
+  + '</div>';
+  $("anomalyBox").innerHTML=_cveHtml;
+  $("dumpStatus").textContent="Dump done — "+bytes.length+" bytes • "+fullDumpLines.length+" lines • "+strings.length+" strings";
+  log("RAW DUMP: "+bytes.length+" bytes • "+fullDumpLines.length+" lines • "+strings.length+" strings");
+  if(storyOn()) log("[STORY] L3g10n cracked the file open — raw dump + parsed intel ready.");
+};
+function renderDump(){ let f=($("dumpFilter").value||"").toLowerCase(); let lines=fullDumpLines.filter(l=>!f || l.toLowerCase().includes(f)); let show=dumpShowingAll?lines:lines.slice(0,200); $("rawDumpBox").textContent=show.join("\n")+"\n"+(lines.length>200 && !dumpShowingAll ? "… showing first 200 of "+lines.length+" lines — hit Show all" : "— "+lines.length+" lines —"); }
+$("dumpFilter").addEventListener("input", renderDump);
+$("dumpShowAll").onclick=()=>{ dumpShowingAll=true; renderDump(); };
+
+</script></body></html>
